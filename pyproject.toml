@@ -23,7 +23,7 @@ keywords = [
 dependencies = []
 
 [project.urls]
-Homepage = "https://zylalabs.com"
+Homepage = "https://zylalabs.com/api-marketplace/security+%26+cybersecurity/pii+and+secret+redaction+api/16371"
 Repository = "https://github.com/Vsad-Laboratories/llm-prompt-redactor"
 
 [tool.setuptools.packages.find]

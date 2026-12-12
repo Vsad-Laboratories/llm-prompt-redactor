@@ -1,5 +1,7 @@
 # llm-prompt-redactor
 
+[![test](https://github.com/Vsad-Laboratories/llm-prompt-redactor/actions/workflows/test.yml/badge.svg)](https://github.com/Vsad-Laboratories/llm-prompt-redactor/actions/workflows/test.yml)
+
 > Deterministic, stateless API that scrubs emails, phones, Luhn-valid cards, SSNs, IBANs, IPs and leaked API keys from logs, prompts, webhooks and JSON before they reach Datadog, Sentry, CloudWatch or an LLM. Single-digit millisecond detection, zero data retention, RFC 7807 errors.
 
 Zero-dependency Python client and `@redact_prompt` decorator for the
@@ -38,13 +40,22 @@ library only: `urllib`, `json`, `os`. Python 3.9+.
 ```
 
 Cards must pass the Luhn checksum, SSNs and IBANs are structure-checked, and
-secrets are matched by provider prefix or entropy. The API is stateless:
-payloads are processed in memory and never stored.
+secrets are matched by provider prefix or entropy.
 
 ## Install
 
+The package is not on PyPI yet; install it from GitHub:
+
 ```sh
 pip install git+https://github.com/Vsad-Laboratories/llm-prompt-redactor.git
+```
+
+Local clone alternative:
+
+```sh
+git clone https://github.com/Vsad-Laboratories/llm-prompt-redactor.git
+cd llm-prompt-redactor
+python -m pip install .
 ```
 
 No runtime dependencies. `openai` and `langchain` are only needed in your own
@@ -163,24 +174,40 @@ This is an availability trade-off: during an outage, unscrubbed prompts can reac
 the model. Set `fail_open=False` on compliance-critical paths to raise
 `PiiRedactorError` instead.
 
-## Notes and limits
+## Data handling and limits
 
-- Zyla forwards listing parameters in the query string, so marketplace payloads
-  are bounded by the proxy URL length. Chunk long prompts and documents.
+- The SDK has no telemetry and stores nothing. Payloads are sent to Zyla API Hub,
+  which forwards them to the stateless Worker.
+- Marketplace parameters travel in the request URL. Treat those URLs as sensitive,
+  keep prompts small, and do not route regulated data through proxies whose
+  logging policy you have not reviewed. The Worker itself does not log payloads.
+- Zyla enforces the URL and payload limits, so chunk long prompts and documents.
 - Detection is deterministic; `hash` mode is stable for the same input, so
   repeated prompts remain correlatable without exposing the value.
-- Tests use `unittest` and a fake HTTP opener; no network is touched:
+
+## Tests and live check
+
+Unit tests use `unittest` and a fake HTTP opener; no network is touched:
 
 ```sh
 python -m unittest discover -s tests -t . -v
 ```
 
-## Get your free 7-day trial API key
+GitHub Actions runs the suite on Python 3.9, 3.11 and 3.13. To verify the real
+marketplace transport with your own key:
+
+```sh
+ZYLA_API_KEY=your-key python scripts/live_check.py
+```
+
+## Get a free trial API key
 
 Create a key and start scrubbing in minutes:
 
 **→ [https://zylalabs.com](https://zylalabs.com)** — PII and Secret Redaction API,
-listing `16371`. Free trial includes 50 calls.
+listing `16371`.
+
+[View the listing](https://zylalabs.com/api-marketplace/security+%26+cybersecurity/pii+and+secret+redaction+api/16371)
 
 ## License
 
